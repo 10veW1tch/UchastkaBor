@@ -1,0 +1,71 @@
+from django.shortcuts import render
+from django.views.generic import TemplateView
+
+from apps.estate.models import Estate, EstateAgent
+from apps.blog.models import Post
+
+def home(request):
+    estates = (
+        Estate.objects.prefetch_related("images")
+        .filter(is_featured=True)
+        .order_by("-price")[:3]
+    )
+    properties =(
+        Estate.objects.prefetch_related("images")
+        .all()
+        .order_by("-created_at")
+    )
+    agents = EstateAgent.objects.prefetch_related("avatar").order_by("-rating")[:3]
+
+    posts = Post.objects.select_related("image").order_by("-created_at")[:4]
+
+    context= {
+        "estates": estates,
+        "properties": properties,
+        "agents": agents,
+        "posts": posts,
+    }
+    return render(request, "estate/index.html", context=context)
+
+
+def about(request):
+    agents = EstateAgent.objects.prefetch_related("avatar").order_by("-rating")[:3]
+    return render(request, "estate/about.html", context={"agents": agents})
+
+
+class PropertyView(TemplateView):
+    template_name = "estate/property-grid.html"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        limit, offset = self.request.GET.get("limit", 10), self.request.GET.get("offset", 0)
+        pages_count = Estate.objects.count() // int(limit)+1
+        context["estates"] = Estate.objects.prefetch_related("images").order_by("-created_at")[int(offset) : int(offset) + int(limit)]
+        context["limit"] = limit
+        context["offset"] = offset
+        context["pages_count"] = [i+1  for i in range(pages_count)]
+        return context
+
+
+class BlogListView(TemplateView):
+    template_name = "estate/blog-grid.html"
+
+
+class PropertySingleView(TemplateView):
+    template_name = "estate/property-single.html"
+
+
+class BlogSingleView(TemplateView):
+    template_name = "estate/blog-single.html"
+
+
+class AgentsListView(TemplateView):
+    template_name = "estate/agents-grid.html"
+
+
+class AgentSingleView(TemplateView):
+    template_name = "estate/agent-single.html"
+
+
+class ContactView(TemplateView):
+    template_name = "estate/contact.html"
