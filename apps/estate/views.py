@@ -1,8 +1,13 @@
-from django.shortcuts import render
-from django.views.generic import TemplateView
+from multiprocessing import context
+from typing import Any
 
-from apps.estate.models import Estate, EstateAgent
+from django.shortcuts import render
+from django.views.generic import TemplateView, CreateView
+
+from apps.estate.models import Estate, EstateAgent, EstateAgentComment
 from apps.blog.models import Post
+
+from apps.estate.forms import EstateAgentCommentForm
 
 def home(request):
     estates = (
@@ -47,16 +52,19 @@ class PropertyView(TemplateView):
         return context
 
 
-class BlogListView(TemplateView):
-    template_name = "estate/blog-grid.html"
-
-
 class PropertySingleView(TemplateView):
     template_name = "estate/property-single.html"
 
+    def get_context_data(self, **kwargs) -> dict[str, Any]:
+        context = super().get_context_data(**kwargs)
+        context["estate"] = Estate.objects.prefetch_related("images").get(slug=self.kwargs["slug"]) 
+        context["form"] = EstateAgentCommentForm()
+        return context
 
-class BlogSingleView(TemplateView):
-    template_name = "estate/blog-single.html"
+class EstateAgentCommentHandlerView(CreateView):
+    model = EstateAgentComment
+    form_class = EstateAgentCommentForm
+
 
 
 class AgentsListView(TemplateView):
